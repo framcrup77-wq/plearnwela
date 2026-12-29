@@ -1,0 +1,310 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection activities (ID: curated-NN or auto-ID):
+//   ownerId: string (required, immutable, 1..128 chars; 'system' for server-seeded curated docs, auth.uid for user docs)
+//   isCurated: bool (required, immutable; always false for client writes)
+//   isPublic: bool (required; controls public discovery)
+//   title: string (required, 3..100 chars)
+//   summary: string (required, 10..280 chars)
+//   category: string (required, enum: upskill|creative|fitness|organize|mindful|social)
+//   durationMinutes: int (required, 5..240)
+//   place: string (required, enum: home|outside|anywhere)
+//   energy: string (required, enum: low|medium|high)
+//   cost: string (required, enum: free|low|medium)
+//   benefitTag: string (required, 3..80 chars)
+//   funScore: int (required, 1..5)
+//   steps: list<string> (required, 2..6 items, each 1..160 chars)
+//   createdAt: timestamp (required, immutable, server time on create)
+//   updatedAt: timestamp (required, server time on create/update)
+// - Collection savedActivities (ID: {uid}_{activityId}):
+//   ownerId: string (required, immutable, == auth.uid)
+//   activityId: string (required, immutable, 1..100 chars, references accessible activity)
+//   activityTitle: string (required, 1..100 chars)
+//   category: string (required, enum)
+//   durationMinutes: int (required, 5..240)
+//   savedAt: timestamp (required, server time)
+// - Collection activityLogs (ID: auto-ID):
+//   ownerId: string (required, immutable, == auth.uid)
+//   activityId: string (required, immutable, 1..100 chars, references accessible activity)
+//   activityTitle: string (required, 1..100 chars)
+//   category: string (required, enum)
+//   durationMinutes: int (required, 1..300)
+//   funRating: int (required, 1..5)
+//   note: string (required, 0..300 chars)
+//   completedAt: timestamp (required, immutable, server time on create)
+//
+// Access Matrix:
+// - activities:
+//   get/list: public when resource.data.isPublic == true (PII-free catalog), or owner when resource.data.ownerId == request.auth.uid
+//   create: authenticated user with ownerId == request.auth.uid and isCurated == false
+//   update: owner only on non-curated docs; mutable fields: isPublic, title, summary, category, durationMinutes, place, energy, cost, benefitTag, funScore, steps, updatedAt
+//   delete: owner only on non-curated docs
+// - savedActivities:
+//   get/list/delete: owner only (resource.data.ownerId == request.auth.uid)
+//   create: authenticated user with deterministic ID {uid}_{activityId}, ownerId == request.auth.uid, and accessible parent activity
+//   update: owner only with immutable ownerId and activityId
+// - activityLogs:
+//   get/list/delete: owner only (resource.data.ownerId == request.auth.uid)
+//   create: authenticated user with ownerId == request.auth.uid and accessible parent activity
+//   update: denied (logs are immutable)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidCategory(cat) {
+      return cat is string
+        && cat in ['upskill', 'creative', 'fitness', 'organize', 'mindful', 'social'];
+    }
+
+    function isValidPlace(place) {
+      return place is string && place in ['home', 'outside', 'anywhere'];
+    }
+
+    function isValidEnergy(energy) {
+      return energy is string && energy in ['low', 'medium', 'high'];
+    }
+
+    function isValidCost(cost) {
+      return cost is string && cost in ['free', 'low', 'medium'];
+    }
+
+    function isValidStep(step) {
+      return step is string && step.size() >= 1 && step.size() <= 160;
+    }
+
+    function isValidStepsList(steps) {
+      return steps is list
+        && steps.size() >= 2
+        && steps.size() <= 6
+        && isValidStep(steps[0])
+        && isValidStep(steps[1])
+        && (steps.size() < 3 || isValidStep(steps[2]))
+        && (steps.size() < 4 || isValidStep(steps[3]))
+        && (steps.size() < 5 || isValidStep(steps[4]))
+        && (steps.size() < 6 || isValidStep(steps[5]));
+    }
+
+    function canAccessActivity(activityId) {
+      return activityId is string
+        && activityId.size() >= 1
+        && activityId.size() <= 100
+        && exists(/databases/$(database)/documents/activities/$(activityId))
+        && (
+          get(/databases/$(database)/documents/activities/$(activityId)).data.isPublic == true
+          || get(/databases/$(database)/documents/activities/$(activityId)).data.ownerId == request.auth.uid
+        );
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'isCurated',
+          'isPublic',
+          'title',
+          'summary',
+          'category',
+          'durationMinutes',
+          'place',
+          'energy',
+          'cost',
+          'benefitTag',
+          'funScore',
+          'steps',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'isCurated',
+          'isPublic',
+          'title',
+          'summary',
+          'category',
+          'durationMinutes',
+          'place',
+          'energy',
+          'cost',
+          'benefitTag',
+          'funScore',
+          'steps',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.isCurated is bool
+        && data.isPublic is bool
+        && data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 100
+        && data.summary is string
+        && data.summary.size() >= 10
+        && data.summary.size() <= 280
+        && isValidCategory(data.category)
+        && data.durationMinutes is int
+        && data.durationMinutes >= 5
+        && data.durationMinutes <= 240
+        && isValidPlace(data.place)
+        && isValidEnergy(data.energy)
+        && isValidCost(data.cost)
+        && data.benefitTag is string
+        && data.benefitTag.size() >= 3
+        && data.benefitTag.size() <= 80
+        && data.funScore is int
+        && data.funScore >= 1
+        && data.funScore <= 5
+        && isValidStepsList(data.steps)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedActivity(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'activityId',
+          'activityTitle',
+          'category',
+          'durationMinutes',
+          'savedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'activityId',
+          'activityTitle',
+          'category',
+          'durationMinutes',
+          'savedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.activityId is string
+        && data.activityId.size() >= 1
+        && data.activityId.size() <= 100
+        && data.activityTitle is string
+        && data.activityTitle.size() >= 1
+        && data.activityTitle.size() <= 100
+        && isValidCategory(data.category)
+        && data.durationMinutes is int
+        && data.durationMinutes >= 5
+        && data.durationMinutes <= 240
+        && data.savedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'activityId',
+          'activityTitle',
+          'category',
+          'durationMinutes',
+          'funRating',
+          'note',
+          'completedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'activityId',
+          'activityTitle',
+          'category',
+          'durationMinutes',
+          'funRating',
+          'note',
+          'completedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.activityId is string
+        && data.activityId.size() >= 1
+        && data.activityId.size() <= 100
+        && data.activityTitle is string
+        && data.activityTitle.size() >= 1
+        && data.activityTitle.size() <= 100
+        && isValidCategory(data.category)
+        && data.durationMinutes is int
+        && data.durationMinutes >= 1
+        && data.durationMinutes <= 300
+        && data.funRating is int
+        && data.funRating >= 1
+        && data.funRating <= 5
+        && data.note is string
+        && data.note.size() <= 300
+        && data.completedAt is timestamp;
+    }
+
+    match /activities/{activityId} {
+      allow get, list: if resource.data.isPublic == true
+        || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && isValidActivity(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.isCurated == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.isCurated == false
+        && isValidActivity(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'isCurated', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.isCurated == false;
+    }
+
+    match /savedActivities/{saveId} {
+      allow get, list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && isValidSavedActivity(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && saveId == request.auth.uid + '_' + request.resource.data.activityId
+        && request.resource.data.savedAt == request.time
+        && canAccessActivity(request.resource.data.activityId);
+
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidSavedActivity(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'activityId'])
+        && request.resource.data.savedAt == request.time
+        && canAccessActivity(request.resource.data.activityId);
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /activityLogs/{logId} {
+      allow get, list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && isValidActivityLog(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.completedAt == request.time
+        && canAccessActivity(request.resource.data.activityId);
+
+      allow update: if false;
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "Activity": {
+      "title": "Free-Time Activity",
+      "description": "A curated or user-submitted productive and enjoyable activity for free time.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the creator, or 'system' for curated activities.",
+          "maxLength": 128
+        },
+        "isCurated": {
+          "type": "boolean",
+          "description": "True only for server-seeded curated catalog items."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether the activity is visible in the public discovery catalog."
+        },
+        "title": {
+          "type": "string",
+          "description": "Activity title.",
+          "maxLength": 100
+        },
+        "summary": {
+          "type": "string",
+          "description": "Short inspiring description explaining why it is fun and worthwhile.",
+          "maxLength": 280
+        },
+        "category": {
+          "type": "string",
+          "description": "Category slug: upskill, creative, fitness, organize, mindful, or social.",
+          "pattern": "^(upskill|creative|fitness|organize|mindful|social)$"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Estimated duration in minutes (5 to 240)."
+        },
+        "place": {
+          "type": "string",
+          "description": "Location requirement: home, outside, or anywhere.",
+          "pattern": "^(home|outside|anywhere)$"
+        },
+        "energy": {
+          "type": "string",
+          "description": "Energy level needed: low, medium, or high.",
+          "pattern": "^(low|medium|high)$"
+        },
+        "cost": {
+          "type": "string",
+          "description": "Budget tier: free, low, or medium.",
+          "pattern": "^(free|low|medium)$"
+        },
+        "benefitTag": {
+          "type": "string",
+          "description": "Primary productive benefit gained from doing this activity.",
+          "maxLength": 80
+        },
+        "funScore": {
+          "type": "integer",
+          "description": "Fun rating from 1 to 5."
+        },
+        "steps": {
+          "type": "array",
+          "description": "2 to 6 actionable mini-steps to get started immediately.",
+          "items": {
+            "type": "string",
+            "maxLength": 160
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "isCurated",
+        "isPublic",
+        "title",
+        "summary",
+        "category",
+        "durationMinutes",
+        "place",
+        "energy",
+        "cost",
+        "benefitTag",
+        "funScore",
+        "steps",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedActivity": {
+      "title": "Saved Activity Bookmark",
+      "description": "A user's bookmarked activity saved to do later.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who bookmarked the activity.",
+          "maxLength": 128
+        },
+        "activityId": {
+          "type": "string",
+          "description": "Document ID of the bookmarked activity.",
+          "maxLength": 100
+        },
+        "activityTitle": {
+          "type": "string",
+          "description": "Snapshot title of the activity for quick display.",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "description": "Category slug of the activity.",
+          "pattern": "^(upskill|creative|fitness|organize|mindful|social)$"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Estimated duration in minutes (5 to 240)."
+        },
+        "savedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when bookmarked."
+        }
+      },
+      "required": [
+        "ownerId",
+        "activityId",
+        "activityTitle",
+        "category",
+        "durationMinutes",
+        "savedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "Completed Activity Log",
+      "description": "Record of a completed free-time activity session with duration, fun rating, and reflection note.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who completed the session.",
+          "maxLength": 128
+        },
+        "activityId": {
+          "type": "string",
+          "description": "Document ID of the completed activity.",
+          "maxLength": 100
+        },
+        "activityTitle": {
+          "type": "string",
+          "description": "Title of the completed activity.",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "description": "Category slug of the activity.",
+          "pattern": "^(upskill|creative|fitness|organize|mindful|social)$"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Minutes spent on the activity (1 to 300)."
+        },
+        "funRating": {
+          "type": "integer",
+          "description": "How enjoyable the session was (1 to 5)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short reflection or takeaway note.",
+          "maxLength": 300
+        },
+        "completedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when logged."
+        }
+      },
+      "required": [
+        "ownerId",
+        "activityId",
+        "activityTitle",
+        "category",
+        "durationMinutes",
+        "funRating",
+        "note",
+        "completedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/activities/{activityId}": {
+      "schema": "Activity",
+      "description": "Curated and user-submitted productive and fun free-time activities."
+    },
+    "/savedActivities/{saveId}": {
+      "schema": "SavedActivity",
+      "description": "Per-user saved activity bookmarks keyed as {uid}_{activityId}."
+    },
+    "/activityLogs/{logId}": {
+      "schema": "ActivityLog",
+      "description": "Per-user completed activity history for tracking quality free time and streaks."
+    }
+  }
+}

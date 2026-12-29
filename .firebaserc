@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "distinguished-domain-64flp",
+    "production": "distinguished-domain-64flp"
+  }
+}

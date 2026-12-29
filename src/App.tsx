@@ -132,10 +132,12 @@ export function App() {
     let unsubPublic: Unsubscribe | null = null;
 
     const boot = async () => {
-      try {
-        await fetch('/api/catalog/ensure');
-      } catch {
-        // Proceed with Firestore read even if background seed endpoint retries
+      if (!window.location.hostname.endsWith('.github.io')) {
+        try {
+          await fetch('/api/catalog/ensure');
+        } catch {
+          // Proceed with Firestore read even if background seed endpoint retries
+        }
       }
       if (!active) return;
 

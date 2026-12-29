@@ -19,6 +19,7 @@ import {
   AlertCircle,
   BookmarkCheck,
   CheckCircle2,
+  Clapperboard,
   Clock,
   Compass,
   Dices,
@@ -44,13 +45,18 @@ import {
 } from './firebase';
 import {
   CATEGORY_LIST,
+  mediaItemToSessionActivity,
   TIME_FILTER_OPTIONS,
   type Activity,
   type ActivityCategory,
   type ActivityLog,
   type ActivityPlace,
+  type MediaGenre,
+  type MediaItem,
+  type MediaType,
   type SavedActivity,
   type TimeFilterId,
+  type TrackableCategory,
 } from './types';
 import { ActivityCard, FeaturedSpotlight } from './components/ActivityCard';
 import { SpinnerDeck } from './components/SpinnerDeck';
@@ -59,10 +65,15 @@ import {
   CreateActivityDialog,
   type ActivityFormInput,
 } from './components/CreateActivityDialog';
+import {
+  CreateMediaDialog,
+  type MediaFormInput,
+} from './components/CreateMediaDialog';
+import { MediaHubView } from './components/MediaHubView';
 import { MyJourneyView } from './components/MyJourneyView';
 import { CategoryIcon } from './components/CategoryIcon';
 
-type ViewTab = 'explore' | 'spinner' | 'journey';
+type ViewTab = 'explore' | 'media' | 'spinner' | 'journey';
 
 interface NoticeState {
   tone: 'info' | 'success' | 'error';
@@ -98,6 +109,26 @@ function mapActivityDoc(id: string, data: DocumentData): Activity {
   };
 }
 
+function mapMediaDoc(id: string, data: DocumentData): MediaItem {
+  return {
+    id,
+    ownerId: String(data.ownerId || 'system'),
+    isCurated: Boolean(data.isCurated),
+    isPublic: Boolean(data.isPublic),
+    mediaType: (data.mediaType as MediaType) || 'manga',
+    genre: (data.genre as MediaGenre) || 'action',
+    title: String(data.title || ''),
+    originLabel: String(data.originLabel || ''),
+    summary: String(data.summary || ''),
+    highlight: String(data.highlight || ''),
+    lengthLabel: String(data.lengthLabel || ''),
+    durationMinutes: Number(data.durationMinutes) || 30,
+    funScore: Number(data.funScore) || 5,
+    createdAtMs: tsToMs(data.createdAt),
+    updatedAtMs: tsToMs(data.updatedAt),
+  };
+}
+
 export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<ViewTab>('explore');
@@ -105,11 +136,14 @@ export function App() {
   // Firestore collections
   const [publicActivities, setPublicActivities] = useState<Activity[]>([]);
   const [ownedActivities, setOwnedActivities] = useState<Activity[]>([]);
+  const [publicMedia, setPublicMedia] = useState<MediaItem[]>([]);
+  const [ownedMedia, setOwnedMedia] = useState<MediaItem[]>([]);
   const [savedActivities, setSavedActivities] = useState<SavedActivity[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [loadingMedia, setLoadingMedia] = useState(true);
 
-  // Filters
+  // Filters for Explore tab
   const [timeFilter, setTimeFilter] = useState<TimeFilterId>('all');
   const [categoryFilter, setCategoryFilter] = useState<ActivityCategory | 'all'>('all');
   const [placeFilter, setPlaceFilter] = useState<ActivityPlace | 'all'>('all');
@@ -117,19 +151,25 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState('');
 
   // Dialogs & actions
-  const [activeSessionActivity, setActiveSessionActivity] = useState<Activity | null>(null);
+  const [activeSession, setActiveSession] = useState<{
+    activity: Activity;
+    logCategory: TrackableCategory;
+  } | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [createMediaOpen, setCreateMediaOpen] = useState(false);
+  const [editingMedia, setEditingMedia] = useState<MediaItem | null>(null);
   const [isMutating, setIsMutating] = useState(false);
   const [notice, setNotice] = useState<NoticeState | null>(null);
 
   const embedded = useMemo(() => isEmbeddedPreview(), []);
   const standaloneUrl = useMemo(() => getStandaloneBrowserUrl(), []);
 
-  // Ensure curated catalog exists in Firestore, then subscribe to public activities
+  // Ensure curated catalog exists in Firestore, then subscribe to public activities & mediaItems
   useEffect(() => {
     let active = true;
-    let unsubPublic: Unsubscribe | null = null;
+    let unsubPublicAct: Unsubscribe | null = null;
+    let unsubPublicMedia: Unsubscribe | null = null;
 
     const boot = async () => {
       if (!window.location.hostname.endsWith('.github.io')) {
@@ -141,16 +181,10 @@ export function App() {
       }
       if (!active) return;
 
-      const publicQuery = query(
-        collection(db, 'activities'),
-        where('isPublic', '==', true)
-      );
-
-      unsubPublic = onSnapshot(
-        publicQuery,
+      unsubPublicAct = onSnapshot(
+        query(collection(db, 'activities'), where('isPublic', '==', true)),
         (snap) => {
-          const items = snap.docs.map((d) => mapActivityDoc(d.id, d.data()));
-          setPublicActivities(items);
+          setPublicActivities(snap.docs.map((d) => mapActivityDoc(d.id, d.data())));
           setLoadingCatalog(false);
         },
         (err) => {
@@ -162,7 +196,23 @@ export function App() {
           try {
             handleFirestoreError(err, OperationType.LIST, 'activities');
           } catch {
-            // Logged in structured JSON format by handleFirestoreError
+            // Logged structurally
+          }
+        }
+      );
+
+      unsubPublicMedia = onSnapshot(
+        query(collection(db, 'mediaItems'), where('isPublic', '==', true)),
+        (snap) => {
+          setPublicMedia(snap.docs.map((d) => mapMediaDoc(d.id, d.data())));
+          setLoadingMedia(false);
+        },
+        (err) => {
+          setLoadingMedia(false);
+          try {
+            handleFirestoreError(err, OperationType.LIST, 'mediaItems');
+          } catch {
+            // Logged structurally
           }
         }
       );
@@ -172,19 +222,23 @@ export function App() {
 
     return () => {
       active = false;
-      unsubPublic?.();
+      unsubPublicAct?.();
+      unsubPublicMedia?.();
     };
   }, []);
 
   // Auth listener + authenticated-only Firestore listeners
   useEffect(() => {
-    let unsubOwned: Unsubscribe | null = null;
+    let unsubOwnedAct: Unsubscribe | null = null;
+    let unsubOwnedMedia: Unsubscribe | null = null;
     let unsubSaved: Unsubscribe | null = null;
     let unsubLogs: Unsubscribe | null = null;
 
     const cleanupUserListeners = () => {
-      unsubOwned?.();
-      unsubOwned = null;
+      unsubOwnedAct?.();
+      unsubOwnedAct = null;
+      unsubOwnedMedia?.();
+      unsubOwnedMedia = null;
       unsubSaved?.();
       unsubSaved = null;
       unsubLogs?.();
@@ -197,12 +251,13 @@ export function App() {
 
       if (!nextUser) {
         setOwnedActivities([]);
+        setOwnedMedia([]);
         setSavedActivities([]);
         setActivityLogs([]);
         return;
       }
 
-      unsubOwned = onSnapshot(
+      unsubOwnedAct = onSnapshot(
         query(collection(db, 'activities'), where('ownerId', '==', nextUser.uid)),
         (snap) => {
           setOwnedActivities(snap.docs.map((d) => mapActivityDoc(d.id, d.data())));
@@ -210,6 +265,20 @@ export function App() {
         (err) => {
           try {
             handleFirestoreError(err, OperationType.LIST, 'activities');
+          } catch {
+            // Logged structurally
+          }
+        }
+      );
+
+      unsubOwnedMedia = onSnapshot(
+        query(collection(db, 'mediaItems'), where('ownerId', '==', nextUser.uid)),
+        (snap) => {
+          setOwnedMedia(snap.docs.map((d) => mapMediaDoc(d.id, d.data())));
+        },
+        (err) => {
+          try {
+            handleFirestoreError(err, OperationType.LIST, 'mediaItems');
           } catch {
             // Logged structurally
           }
@@ -227,7 +296,7 @@ export function App() {
                 ownerId: String(data.ownerId || ''),
                 activityId: String(data.activityId || ''),
                 activityTitle: String(data.activityTitle || ''),
-                category: (data.category as ActivityCategory) || 'creative',
+                category: (data.category as TrackableCategory) || 'creative',
                 durationMinutes: Number(data.durationMinutes) || 15,
                 savedAtMs: tsToMs(data.savedAt),
               };
@@ -255,7 +324,7 @@ export function App() {
                 ownerId: String(data.ownerId || ''),
                 activityId: String(data.activityId || ''),
                 activityTitle: String(data.activityTitle || ''),
-                category: (data.category as ActivityCategory) || 'creative',
+                category: (data.category as TrackableCategory) || 'creative',
                 durationMinutes: Number(data.durationMinutes) || 15,
                 funRating: Number(data.funRating) || 5,
                 note: String(data.note || ''),
@@ -281,19 +350,29 @@ export function App() {
     };
   }, []);
 
-  // Merge public + user's own (including private) activities without duplicates
   const allActivities = useMemo(() => {
     const map = new Map<string, Activity>();
     for (const item of publicActivities) map.set(item.id, item);
     for (const item of ownedActivities) map.set(item.id, item);
     return Array.from(map.values()).sort((a, b) => {
-      // User's own recent activities first, then curated ordered by ID
       if (!a.isCurated && b.isCurated) return -1;
       if (a.isCurated && !b.isCurated) return 1;
       if (!a.isCurated && !b.isCurated) return b.createdAtMs - a.createdAtMs;
       return a.id.localeCompare(b.id);
     });
   }, [publicActivities, ownedActivities]);
+
+  const allMediaItems = useMemo(() => {
+    const map = new Map<string, MediaItem>();
+    for (const item of publicMedia) map.set(item.id, item);
+    for (const item of ownedMedia) map.set(item.id, item);
+    return Array.from(map.values()).sort((a, b) => {
+      if (!a.isCurated && b.isCurated) return -1;
+      if (a.isCurated && !b.isCurated) return 1;
+      if (!a.isCurated && !b.isCurated) return b.createdAtMs - a.createdAtMs;
+      return a.id.localeCompare(b.id);
+    });
+  }, [publicMedia, ownedMedia]);
 
   const savedIdSet = useMemo(
     () => new Set(savedActivities.map((s) => s.activityId)),
@@ -326,7 +405,6 @@ export function App() {
     });
   }, [allActivities, categoryFilter, placeFilter, freeOnly, timeFilter, searchQuery]);
 
-  // Pick a context-aware spotlight activity based on time of day
   const spotlightActivity = useMemo(() => {
     if (filteredActivities.length === 0) return null;
     const hour = new Date().getHours();
@@ -380,32 +458,37 @@ export function App() {
     });
   };
 
-  const handleToggleSave = async (activity: Activity) => {
+  const toggleSaveItem = async (item: {
+    id: string;
+    title: string;
+    category: TrackableCategory;
+    durationMinutes: number;
+  }) => {
     const currentUser = await ensureSignedIn();
     if (!currentUser) return;
 
-    const saveId = `${currentUser.uid}_${activity.id}`;
+    const saveId = `${currentUser.uid}_${item.id}`;
     const ref = doc(db, 'savedActivities', saveId);
 
     try {
-      if (savedIdSet.has(activity.id)) {
+      if (savedIdSet.has(item.id)) {
         await deleteDoc(ref);
         setNotice({
           tone: 'info',
-          message: `นำ "${activity.title}" ออกจากรายการที่บันทึกแล้ว`,
+          message: `นำ "${item.title}" ออกจากรายการที่บันทึกแล้ว`,
         });
       } else {
         await setDoc(ref, {
           ownerId: currentUser.uid,
-          activityId: activity.id,
-          activityTitle: activity.title.slice(0, 100),
-          category: activity.category,
-          durationMinutes: activity.durationMinutes,
+          activityId: item.id,
+          activityTitle: item.title.slice(0, 120),
+          category: item.category,
+          durationMinutes: Math.min(240, Math.max(5, Math.round(item.durationMinutes))),
           savedAt: serverTimestamp(),
         });
         setNotice({
           tone: 'success',
-          message: `บันทึก "${activity.title}" ไว้ทำทีหลังเรียบร้อยแล้ว`,
+          message: `บันทึก "${item.title}" ไว้ในลิสต์ส่วนตัวเรียบร้อยแล้ว`,
         });
       }
     } catch (err) {
@@ -421,6 +504,22 @@ export function App() {
     }
   };
 
+  const handleToggleSaveActivity = (activity: Activity) =>
+    toggleSaveItem({
+      id: activity.id,
+      title: activity.title,
+      category: activity.category,
+      durationMinutes: activity.durationMinutes,
+    });
+
+  const handleToggleSaveMedia = (item: MediaItem) =>
+    toggleSaveItem({
+      id: item.id,
+      title: item.title,
+      category: item.mediaType,
+      durationMinutes: item.durationMinutes,
+    });
+
   const handleRemoveSavedById = async (saved: SavedActivity) => {
     try {
       await deleteDoc(doc(db, 'savedActivities', saved.id));
@@ -434,7 +533,7 @@ export function App() {
     }
   };
 
-  const handleCompleteActivity = async (payload: {
+  const handleCompleteSession = async (payload: {
     activity: Activity;
     durationMinutes: number;
     funRating: number;
@@ -445,18 +544,21 @@ export function App() {
       const currentUser = await ensureSignedIn();
       if (!currentUser) return;
 
+      const logCategory: TrackableCategory =
+        activeSession?.logCategory || payload.activity.category;
+
       await addDoc(collection(db, 'activityLogs'), {
         ownerId: currentUser.uid,
         activityId: payload.activity.id,
-        activityTitle: payload.activity.title.slice(0, 100),
-        category: payload.activity.category,
+        activityTitle: payload.activity.title.slice(0, 120),
+        category: logCategory,
         durationMinutes: Math.min(300, Math.max(1, Math.round(payload.durationMinutes))),
         funRating: Math.min(5, Math.max(1, Math.round(payload.funRating))),
         note: payload.note.slice(0, 300),
         completedAt: serverTimestamp(),
       });
 
-      setActiveSessionActivity(null);
+      setActiveSession(null);
       setNotice({
         tone: 'success',
         message: `เยี่ยมมาก! บันทึกเวลาว่างคุณภาพ ${payload.durationMinutes} นาทีกับ "${payload.activity.title}" เรียบร้อยแล้ว`,
@@ -479,7 +581,7 @@ export function App() {
   const handleDeleteLog = async (log: ActivityLog) => {
     try {
       await deleteDoc(doc(db, 'activityLogs', log.id));
-      setNotice({ tone: 'info', message: 'ลบบันทึกกิจกรรมเรียบร้อยแล้ว' });
+      setNotice({ tone: 'info', message: 'ลบบันทึกเรียบร้อยแล้ว' });
     } catch (err) {
       setNotice({ tone: 'error', message: 'ไม่สามารถลบบันทึกได้' });
       try {
@@ -500,8 +602,7 @@ export function App() {
       if (!currentUser) return;
 
       if (editingId) {
-        const ref = doc(db, 'activities', editingId);
-        await updateDoc(ref, {
+        await updateDoc(doc(db, 'activities', editingId), {
           title: input.title,
           summary: input.summary,
           category: input.category,
@@ -582,6 +683,92 @@ export function App() {
     }
   };
 
+  const handleSaveCustomMedia = async (input: MediaFormInput, editingId?: string) => {
+    setIsMutating(true);
+    try {
+      const currentUser = await ensureSignedIn();
+      if (!currentUser) return;
+
+      if (editingId) {
+        await updateDoc(doc(db, 'mediaItems', editingId), {
+          mediaType: input.mediaType,
+          genre: input.genre,
+          title: input.title,
+          originLabel: input.originLabel,
+          summary: input.summary,
+          highlight: input.highlight,
+          lengthLabel: input.lengthLabel,
+          durationMinutes: input.durationMinutes,
+          funScore: input.funScore,
+          isPublic: input.isPublic,
+          updatedAt: serverTimestamp(),
+        });
+        setNotice({
+          tone: 'success',
+          message: `อัปเดตเรื่อง "${input.title}" เรียบร้อยแล้ว`,
+        });
+      } else {
+        await addDoc(collection(db, 'mediaItems'), {
+          ownerId: currentUser.uid,
+          isCurated: false,
+          isPublic: input.isPublic,
+          mediaType: input.mediaType,
+          genre: input.genre,
+          title: input.title,
+          originLabel: input.originLabel,
+          summary: input.summary,
+          highlight: input.highlight,
+          lengthLabel: input.lengthLabel,
+          durationMinutes: input.durationMinutes,
+          funScore: input.funScore,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        setNotice({
+          tone: 'success',
+          message: `เพิ่ม "${input.title}" เข้าหมวดดู/อ่านเพลินเรียบร้อยแล้ว!`,
+        });
+      }
+
+      setCreateMediaOpen(false);
+      setEditingMedia(null);
+    } catch (err) {
+      setNotice({
+        tone: 'error',
+        message: 'ไม่สามารถบันทึกรายการนี้ได้ กรุณาตรวจสอบข้อมูลแล้วลองใหม่',
+      });
+      try {
+        handleFirestoreError(
+          err,
+          editingId ? OperationType.UPDATE : OperationType.CREATE,
+          editingId ? `mediaItems/${editingId}` : 'mediaItems'
+        );
+      } catch {
+        // Logged structurally
+      }
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const handleDeleteCustomMedia = async (item: MediaItem) => {
+    if (!user || item.ownerId !== user.uid || item.isCurated) return;
+    try {
+      await deleteDoc(doc(db, 'mediaItems', item.id));
+      setNotice({
+        tone: 'info',
+        message: `ลบ "${item.title}" เรียบร้อยแล้ว`,
+      });
+    } catch (err) {
+      setNotice({ tone: 'error', message: 'ไม่สามารถลบรายการนี้ได้' });
+      try {
+        handleFirestoreError(err, OperationType.DELETE, `mediaItems/${item.id}`);
+      } catch {
+        // Logged structurally
+      }
+    }
+  };
+
   const resetFilters = () => {
     setTimeFilter('all');
     setCategoryFilter('all');
@@ -623,7 +810,16 @@ export function App() {
               onClick={() => setActiveTab('explore')}
             >
               <Compass size={16} aria-hidden="true" />
-              ค้นหากิจกรรม
+              กิจกรรม
+            </button>
+            <button
+              type="button"
+              className="nav-tab"
+              aria-current={activeTab === 'media' ? 'page' : undefined}
+              onClick={() => setActiveTab('media')}
+            >
+              <Clapperboard size={16} aria-hidden="true" />
+              มังงะ/อนิเมะ/หนัง
             </button>
             <button
               type="button"
@@ -653,12 +849,17 @@ export function App() {
               type="button"
               className="btn btn-secondary"
               onClick={() => {
-                setEditingActivity(null);
-                setCreateDialogOpen(true);
+                if (activeTab === 'media') {
+                  setEditingMedia(null);
+                  setCreateMediaOpen(true);
+                } else {
+                  setEditingActivity(null);
+                  setCreateDialogOpen(true);
+                }
               }}
             >
               <Plus size={16} aria-hidden="true" />
-              เพิ่มไอเดีย
+              {activeTab === 'media' ? 'เพิ่มเรื่อง' : 'เพิ่มไอเดีย'}
             </button>
 
             {user ? (
@@ -751,7 +952,7 @@ export function App() {
                     ว่างอยู่ใช่ไหม? เลือกเวลาที่มี แล้วเปลี่ยนนาทีว่างให้สนุกและคุ้มค่า
                   </h1>
                   <p className="hero-lead">
-                    บอกเราว่ามีเวลากี่นาทีและอยากได้อารมณ์แบบไหน เราช่วยคัดกิจกรรมที่ลงมือทำได้ทันทีพร้อมขั้นตอนและตัวจับเวลา
+                    บอกเราว่ามีเวลากี่นาทีและอยากได้อารมณ์แบบไหน หรือสลับไปแท็บมังงะ อนิเมะ หนัง และซีรีส์เพื่อหาเรื่องเด็ดดูและอ่านได้เลย
                   </p>
                 </div>
 
@@ -796,7 +997,7 @@ export function App() {
                           type="button"
                           className="chip"
                           aria-pressed={categoryFilter === cat.id}
-                          onClick={() => setCategoryFilter(cat.id)}
+                          onClick={() => setCategoryFilter(cat.id as ActivityCategory)}
                         >
                           <CategoryIcon category={cat.id} size={14} />
                           {cat.shortLabel}
@@ -855,7 +1056,9 @@ export function App() {
 
               <SpinnerDeck
                 pool={filteredActivities}
-                onStartActivity={(act) => setActiveSessionActivity(act)}
+                onStartActivity={(act) =>
+                  setActiveSession({ activity: act, logCategory: act.category })
+                }
               />
             </section>
 
@@ -896,8 +1099,10 @@ export function App() {
                   <FeaturedSpotlight
                     activity={spotlightActivity}
                     isSaved={savedIdSet.has(spotlightActivity.id)}
-                    onStart={(act) => setActiveSessionActivity(act)}
-                    onToggleSave={handleToggleSave}
+                    onStart={(act) =>
+                      setActiveSession({ activity: act, logCategory: act.category })
+                    }
+                    onToggleSave={handleToggleSaveActivity}
                   />
                 )}
 
@@ -915,8 +1120,10 @@ export function App() {
                       activity={act}
                       isSaved={savedIdSet.has(act.id)}
                       isOwner={Boolean(user && act.ownerId === user.uid)}
-                      onStart={(a) => setActiveSessionActivity(a)}
-                      onToggleSave={handleToggleSave}
+                      onStart={(a) =>
+                        setActiveSession({ activity: a, logCategory: a.category })
+                      }
+                      onToggleSave={handleToggleSaveActivity}
                       onEdit={(a) => {
                         setEditingActivity(a);
                         setCreateDialogOpen(true);
@@ -928,6 +1135,31 @@ export function App() {
               </>
             )}
           </>
+        )}
+
+        {activeTab === 'media' && (
+          <MediaHubView
+            items={allMediaItems}
+            loading={loadingMedia}
+            savedIdSet={savedIdSet}
+            userId={user?.uid ?? null}
+            onStartMedia={(item) =>
+              setActiveSession({
+                activity: mediaItemToSessionActivity(item),
+                logCategory: item.mediaType,
+              })
+            }
+            onToggleSaveMedia={handleToggleSaveMedia}
+            onOpenCreateMedia={() => {
+              setEditingMedia(null);
+              setCreateMediaOpen(true);
+            }}
+            onEditMedia={(item) => {
+              setEditingMedia(item);
+              setCreateMediaOpen(true);
+            }}
+            onDeleteMedia={handleDeleteCustomMedia}
+          />
         )}
 
         {activeTab === 'spinner' && (
@@ -973,7 +1205,7 @@ export function App() {
                       type="button"
                       className="chip"
                       aria-pressed={categoryFilter === cat.id}
-                      onClick={() => setCategoryFilter(cat.id)}
+                      onClick={() => setCategoryFilter(cat.id as ActivityCategory)}
                     >
                       <CategoryIcon category={cat.id} size={14} />
                       {cat.shortLabel}
@@ -986,7 +1218,9 @@ export function App() {
             <SpinnerDeck
               pool={filteredActivities}
               variant="full"
-              onStartActivity={(act) => setActiveSessionActivity(act)}
+              onStartActivity={(act) =>
+                setActiveSession({ activity: act, logCategory: act.category })
+              }
             />
           </section>
         )}
@@ -995,12 +1229,21 @@ export function App() {
           <MyJourneyView
             isSignedIn={Boolean(user)}
             activities={allActivities}
+            mediaItems={allMediaItems}
             savedActivities={savedActivities}
             activityLogs={activityLogs}
             userId={user?.uid ?? null}
             onSignIn={handleSignInClick}
-            onStartActivity={(act) => setActiveSessionActivity(act)}
-            onToggleSave={handleToggleSave}
+            onStartActivity={(act) =>
+              setActiveSession({ activity: act, logCategory: act.category })
+            }
+            onStartMedia={(item) =>
+              setActiveSession({
+                activity: mediaItemToSessionActivity(item),
+                logCategory: item.mediaType,
+              })
+            }
+            onToggleSave={handleToggleSaveActivity}
             onRemoveSavedById={handleRemoveSavedById}
             onDeleteLog={handleDeleteLog}
             onOpenCreate={() => {
@@ -1017,11 +1260,11 @@ export function App() {
       </main>
 
       <ActivitySessionDialog
-        activity={activeSessionActivity}
+        activity={activeSession?.activity ?? null}
         isSignedIn={Boolean(user)}
         isSubmitting={isMutating}
-        onClose={() => setActiveSessionActivity(null)}
-        onComplete={handleCompleteActivity}
+        onClose={() => setActiveSession(null)}
+        onComplete={handleCompleteSession}
       />
 
       <CreateActivityDialog
@@ -1034,6 +1277,18 @@ export function App() {
           setEditingActivity(null);
         }}
         onSave={handleSaveCustomActivity}
+      />
+
+      <CreateMediaDialog
+        open={createMediaOpen}
+        editingItem={editingMedia}
+        isSignedIn={Boolean(user)}
+        isSubmitting={isMutating}
+        onClose={() => {
+          setCreateMediaOpen(false);
+          setEditingMedia(null);
+        }}
+        onSave={handleSaveCustomMedia}
       />
     </>
   );

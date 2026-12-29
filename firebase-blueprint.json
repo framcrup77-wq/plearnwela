@@ -96,30 +96,117 @@
         "updatedAt"
       ]
     },
-    "SavedActivity": {
-      "title": "Saved Activity Bookmark",
-      "description": "A user's bookmarked activity saved to do later.",
+    "MediaItem": {
+      "title": "Entertainment Recommendation (Manga/Manhwa, Anime, Movie, Series)",
+      "description": "A curated or user-submitted manga, manhwa, anime, movie, or series organized by media type and genre.",
       "type": "object",
       "properties": {
         "ownerId": {
           "type": "string",
-          "description": "UID of the user who bookmarked the activity.",
+          "description": "UID of the creator, or 'system' for curated picks.",
+          "maxLength": 128
+        },
+        "isCurated": {
+          "type": "boolean",
+          "description": "True only for server-seeded curated items."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether visible in the public watch/read catalog."
+        },
+        "mediaType": {
+          "type": "string",
+          "description": "Media format: manga (manga/manhwa), anime, movie, or series.",
+          "pattern": "^(manga|anime|movie|series)$"
+        },
+        "genre": {
+          "type": "string",
+          "description": "Genre slug: action, feelgood, thriller, scifi_fantasy, romcom, or drama_inspire.",
+          "pattern": "^(action|feelgood|thriller|scifi_fantasy|romcom|drama_inspire)$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the manga, manhwa, anime, movie, or series.",
+          "maxLength": 120
+        },
+        "originLabel": {
+          "type": "string",
+          "description": "Short format/origin badge such as มังฮวาเกาหลี, อนิเมะญี่ปุ่น, ซีรีส์เกาหลี, หนังไทย.",
+          "maxLength": 50
+        },
+        "summary": {
+          "type": "string",
+          "description": "Spoiler-free synopsis.",
+          "maxLength": 280
+        },
+        "highlight": {
+          "type": "string",
+          "description": "Why it is enjoyable and worthwhile to watch or read.",
+          "maxLength": 100
+        },
+        "lengthLabel": {
+          "type": "string",
+          "description": "Human-readable episode count or runtime.",
+          "maxLength": 50
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Suggested session duration in minutes (15 to 240)."
+        },
+        "funScore": {
+          "type": "integer",
+          "description": "Enjoyment rating from 1 to 5."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "isCurated",
+        "isPublic",
+        "mediaType",
+        "genre",
+        "title",
+        "originLabel",
+        "summary",
+        "highlight",
+        "lengthLabel",
+        "durationMinutes",
+        "funScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedActivity": {
+      "title": "Saved Activity or Media Bookmark",
+      "description": "A user's bookmarked activity or watch/read recommendation saved for later.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who bookmarked the item.",
           "maxLength": 128
         },
         "activityId": {
           "type": "string",
-          "description": "Document ID of the bookmarked activity.",
+          "description": "Document ID of the bookmarked activity or mediaItem.",
           "maxLength": 100
         },
         "activityTitle": {
           "type": "string",
-          "description": "Snapshot title of the activity for quick display.",
-          "maxLength": 100
+          "description": "Snapshot title of the item for quick display.",
+          "maxLength": 120
         },
         "category": {
           "type": "string",
-          "description": "Category slug of the activity.",
-          "pattern": "^(upskill|creative|fitness|organize|mindful|social)$"
+          "description": "Category or mediaType slug.",
+          "pattern": "^(upskill|creative|fitness|organize|mindful|social|manga|anime|movie|series)$"
         },
         "durationMinutes": {
           "type": "integer",
@@ -140,8 +227,8 @@
       ]
     },
     "ActivityLog": {
-      "title": "Completed Activity Log",
-      "description": "Record of a completed free-time activity session with duration, fun rating, and reflection note.",
+      "title": "Completed Activity or Watch/Read Log",
+      "description": "Record of a completed free-time activity or watch/read session with duration, fun rating, and reflection note.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -151,22 +238,22 @@
         },
         "activityId": {
           "type": "string",
-          "description": "Document ID of the completed activity.",
+          "description": "Document ID of the completed activity or mediaItem.",
           "maxLength": 100
         },
         "activityTitle": {
           "type": "string",
-          "description": "Title of the completed activity.",
-          "maxLength": 100
+          "description": "Title of the completed item.",
+          "maxLength": 120
         },
         "category": {
           "type": "string",
-          "description": "Category slug of the activity.",
-          "pattern": "^(upskill|creative|fitness|organize|mindful|social)$"
+          "description": "Category or mediaType slug.",
+          "pattern": "^(upskill|creative|fitness|organize|mindful|social|manga|anime|movie|series)$"
         },
         "durationMinutes": {
           "type": "integer",
-          "description": "Minutes spent on the activity (1 to 300)."
+          "description": "Minutes spent on the session (1 to 300)."
         },
         "funRating": {
           "type": "integer",
@@ -174,7 +261,7 @@
         },
         "note": {
           "type": "string",
-          "description": "Optional short reflection or takeaway note.",
+          "description": "Optional short reflection or review note.",
           "maxLength": 300
         },
         "completedAt": {
@@ -199,13 +286,17 @@
       "schema": "Activity",
       "description": "Curated and user-submitted productive and fun free-time activities."
     },
+    "/mediaItems/{itemId}": {
+      "schema": "MediaItem",
+      "description": "Curated and user-submitted manga/manhwa, anime, movie, and series recommendations."
+    },
     "/savedActivities/{saveId}": {
       "schema": "SavedActivity",
-      "description": "Per-user saved activity bookmarks keyed as {uid}_{activityId}."
+      "description": "Per-user saved activity and media bookmarks keyed as {uid}_{activityId}."
     },
     "/activityLogs/{logId}": {
       "schema": "ActivityLog",
-      "description": "Per-user completed activity history for tracking quality free time and streaks."
+      "description": "Per-user completed activity and watch/read history for tracking quality free time and streaks."
     }
   }
 }

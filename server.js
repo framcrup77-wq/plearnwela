@@ -452,56 +452,492 @@ const CURATED_ACTIVITIES = [
   },
 ];
 
+const CURATED_MEDIA_ITEMS = [
+  // มังงะ & มังฮวา (8 เรื่อง)
+  {
+    id: 'media-01',
+    mediaType: 'manga',
+    genre: 'action',
+    title: 'Solo Leveling (โซโล เลเวลลิ่ง)',
+    originLabel: 'มังฮวาเกาหลี',
+    summary: 'ฮันเตอร์แรงก์ E ที่อ่อนแอที่สุดได้รับระบบลึกลับให้พัฒนาเลเวลได้ไร้ขีดจำกัด ภาพสีเต็มอลังการ ฉากต่อสู้ดุดัน อ่านลื่นแบบหยุดไม่อยู่',
+    highlight: 'ลายเส้นสีจัดเต็ม จังหวะเร่งเร้าสะใจ เหมาะกับวันที่อยากได้ความมันส์',
+    lengthLabel: '200 ตอน (จบแล้ว)',
+    durationMinutes: 30,
+    funScore: 5,
+  },
+  {
+    id: 'media-02',
+    mediaType: 'manga',
+    genre: 'scifi_fantasy',
+    title: 'Omniscient Reader (อ่านชะตาวันสิ้นโลก)',
+    originLabel: 'มังฮวาเกาหลี',
+    summary: 'พนักงานออฟฟิศธรรมดาที่เป็นผู้อ่านคนเดียวจนจบของนิยายวันสิ้นโลก ต้องเอาตัวรอดเมื่อโลกจริงกลายเป็นฉากในนิยายเรื่องนั้น',
+    highlight: 'วางแผนชิงไหวชิงพริบฉลาดล้ำ พล็อตซับซ้อนชวนวิเคราะห์ทุกตอน',
+    lengthLabel: '220+ ตอน (กำลังตีพิมพ์)',
+    durationMinutes: 30,
+    funScore: 5,
+  },
+  {
+    id: 'media-03',
+    mediaType: 'manga',
+    genre: 'feelgood',
+    title: 'Yotsuba&! (โยทสึบะ หนูเด๋อจอมป่วน)',
+    originLabel: 'มังงะญี่ปุ่น',
+    summary: 'ชีวิตประจำวันสุดสดใสของเด็กหญิงวัย 5 ขวบที่มองทุกเรื่องธรรมดาบนโลกให้กลายเป็นเรื่องมหัศจรรย์ อ่านแล้วหัวเราะและใจฟูทันที',
+    highlight: 'ช่วยรีเซ็ตใจให้มองเห็นความสุขเล็กๆ รอบตัวอีกครั้ง',
+    lengthLabel: '15+ เล่ม (อ่านจบในตอน)',
+    durationMinutes: 20,
+    funScore: 5,
+  },
+  {
+    id: 'media-04',
+    mediaType: 'manga',
+    genre: 'thriller',
+    title: 'Monster (คนปีศาจ)',
+    originLabel: 'มังงะญี่ปุ่น',
+    summary: 'ศัลยแพทย์หนุ่มตัดสินใจช่วยชีวิตเด็กชายคนหนึ่งแทนนักการเมืองใหญ่ โดยไม่รู้ว่าในอีก 9 ปีต่อมาเขาต้องออกตามล่าความจริงอันดำมืด',
+    highlight: 'มังงะสืบสวนจิตวิทยาระดับตำนาน เล่าเรื่องลึกซึ้งเหมือนนิยายชั้นครู',
+    lengthLabel: '18 เล่ม (จบแล้ว)',
+    durationMinutes: 40,
+    funScore: 5,
+  },
+  {
+    id: 'media-05',
+    mediaType: 'manga',
+    genre: 'drama_inspire',
+    title: 'Blue Period (บลูพีเรียด)',
+    originLabel: 'มังงะญี่ปุ่น',
+    summary: 'เด็กหนุ่มเรียนเก่งที่ใช้ชีวิตไปวันๆ ค้นพบความหลงใหลในภาพวาดและทุ่มสุดตัวเพื่อสอบเข้ามหาวิทยาลัยศิลปะอันดับหนึ่งของญี่ปุ่น',
+    highlight: 'ได้ความรู้ศิลปะจริงและจุดไฟความกล้าในการเริ่มทำสิ่งที่รัก',
+    lengthLabel: '15+ เล่ม',
+    durationMinutes: 30,
+    funScore: 5,
+  },
+  {
+    id: 'media-06',
+    mediaType: 'manga',
+    genre: 'romcom',
+    title: 'Skip and Loafer (จังหวะวัยรุ่น ว้าวุ่นหัวใจ)',
+    originLabel: 'มังงะญี่ปุ่น',
+    summary: 'สาวน้อยต่างจังหวัดผู้มุ่งมั่นย้ายมาเรียนมัธยมปลายในโตเกียวและค่อยๆ เติมความสดใสให้กลุ่มเพื่อนใหม่รอบตัวอย่างเป็นธรรมชาติ',
+    highlight: 'ความสัมพันธ์ตัวละครอบอุ่น ละเมียดละไม ไม่มีดราม่าเกินจริง',
+    lengthLabel: '10+ เล่ม',
+    durationMinutes: 25,
+    funScore: 5,
+  },
+  {
+    id: 'media-07',
+    mediaType: 'manga',
+    genre: 'action',
+    title: 'Eleceed (เอเลซีด)',
+    originLabel: 'มังฮวาเกาหลี',
+    summary: 'เด็กหนุ่มใจดีผู้มีพลังความเร็วต้องมาดูแลแมวอ้วนสุดกวนที่แท้จริงแล้วคือสุดยอดผู้มีพลังพิเศษอันดับต้นๆ ของโลก',
+    highlight: 'ผสมฉากบู๊สุดเท่กับความน่ารักของแมวและมิตรภาพได้อย่างลงตัว',
+    lengthLabel: '300+ ตอน (กำลังตีพิมพ์)',
+    durationMinutes: 25,
+    funScore: 5,
+  },
+  {
+    id: 'media-08',
+    mediaType: 'manga',
+    genre: 'scifi_fantasy',
+    title: 'Dungeon Meshi (สูตรลับตำรับดันเจียน)',
+    originLabel: 'มังงะญี่ปุ่น',
+    summary: 'ปาร์ตี้นักผจญภัยถังแตกที่ต้องลุยดันเจียนไปพร้อมกับปรุงอาหารจากมอนสเตอร์ เพื่อช่วยเพื่อนร่วมทีมกลับคืนมา',
+    highlight: 'เวิลด์บิลดิ้งระบบนิเวศล้ำมาก ผสมความรู้การทำอาหารและอารมณ์ขันสุดเนียน',
+    lengthLabel: '14 เล่ม (จบแล้ว)',
+    durationMinutes: 30,
+    funScore: 5,
+  },
+
+  // อนิเมะ (8 เรื่อง)
+  {
+    id: 'media-09',
+    mediaType: 'anime',
+    genre: 'scifi_fantasy',
+    title: 'Frieren: คำอธิษฐานในวันที่จากลา',
+    originLabel: 'อนิเมะญี่ปุ่น',
+    summary: 'หลังปราบจอมมารสำเร็จ เอลฟ์จอมเวทผู้อายุยืนออกเดินทางอีกครั้งเพื่อเรียนรู้ความหมายของเวลาและผู้คนที่เธอเคยร่วมทาง',
+    highlight: 'งานภาพและดนตรีระดับมาสเตอร์พีซ อบอุ่น ซึ้ง และชวนให้เห็นคุณค่าของทุกวัน',
+    lengthLabel: '28 ตอน (ซีซัน 1)',
+    durationMinutes: 25,
+    funScore: 5,
+  },
+  {
+    id: 'media-10',
+    mediaType: 'anime',
+    genre: 'romcom',
+    title: 'SPY x FAMILY',
+    originLabel: 'อนิเมะญี่ปุ่น',
+    summary: 'สายลับ นักฆ่า และเด็กหญิงอ่านใจต้องมาสร้างครอบครัวปลอมๆ เพื่อภารกิจลับระดับชาติ แต่กลับเต็มไปด้วยความวุ่นวายสุดน่ารัก',
+    highlight: 'ดูง่าย ผ่อนคลาย หัวเราะได้ทั้งครอบครัว เหมาะเปิดดูตอนกินข้าว',
+    lengthLabel: '37 ตอน (2 ซีซัน)',
+    durationMinutes: 25,
+    funScore: 5,
+  },
+  {
+    id: 'media-11',
+    mediaType: 'anime',
+    genre: 'action',
+    title: 'Attack on Titan (ผ่าพิภพไททัน)',
+    originLabel: 'อนิเมะญี่ปุ่น',
+    summary: 'มนุษยชาติที่อาศัยอยู่หลังกำแพงสูงใหญ่ต้องลุกขึ้นต่อสู้กับไททันยักษ์และเปิดโปงความลับสะเทือนโลกที่ซ่อนอยู่เบื้องหลัง',
+    highlight: 'พล็อตหักมุมระดับตำนาน ดนตรีประกอบทรงพลัง ดูจบแล้วติดตราตรึงใจ',
+    lengthLabel: '4 ซีซัน (จบสมบูรณ์)',
+    durationMinutes: 30,
+    funScore: 5,
+  },
+  {
+    id: 'media-12',
+    mediaType: 'anime',
+    genre: 'drama_inspire',
+    title: 'Haikyu!! (ไฮคิว!! คู่ตบฟ้าประทาน)',
+    originLabel: 'อนิเมะญี่ปุ่น',
+    summary: 'เด็กหนุ่มร่างเล็กที่หลงใหลวอลเลย์บอลร่วมมือกับเซ็ตเตอร์คู่ปรับเพื่อพาทีมโรงเรียนกลับขึ้นสู่เวทีระดับประเทศอีกครั้ง',
+    highlight: 'เติมไฟในการพัฒนาตัวเองและเข้าใจพลังของการทำงานเป็นทีมอย่างแท้จริง',
+    lengthLabel: '4 ซีซัน + เดอะมูฟวี่',
+    durationMinutes: 25,
+    funScore: 5,
+  },
+  {
+    id: 'media-13',
+    mediaType: 'anime',
+    genre: 'thriller',
+    title: 'Odd Taxi (อ็อดด์ แท็กซี่)',
+    originLabel: 'อนิเมะญี่ปุ่น',
+    summary: 'คนขับแท็กซี่พูดน้อยค่อยๆ เชื่อมโยงบทสนทนาของเหล่าผู้โดยสารประหลาดจนกลายเป็นคดีคนหายสุดซับซ้อนกลางกรุงโตเกียว',
+    highlight: 'บทสนทนาเฉียบคม หักมุมขั้นสุด จบกระชับใน 13 ตอนไม่มีน้ำ',
+    lengthLabel: '13 ตอน (จบแล้ว)',
+    durationMinutes: 25,
+    funScore: 5,
+  },
+  {
+    id: 'media-14',
+    mediaType: 'anime',
+    genre: 'feelgood',
+    title: 'Yuru Camp (แคมป์สบายสไตล์สาวๆ)',
+    originLabel: 'อนิเมะญี่ปุ่น',
+    summary: 'กลุ่มนักเรียนสาวชมรมกิจกรรมกลางแจ้งออกกางเต็นท์ ต้มบะหมี่ร้อนๆ และชมวิวภูเขาไฟฟูจิในฤดูหนาวอย่างสบายใจ',
+    highlight: 'อนิเมะฮีลใจอันดับหนึ่ง ดูแล้วหายเหนื่อยและอยากจัดทริปเที่ยวธรรมชาติ',
+    lengthLabel: '3 ซีซัน',
+    durationMinutes: 25,
+    funScore: 5,
+  },
+  {
+    id: 'media-15',
+    mediaType: 'anime',
+    genre: 'thriller',
+    title: 'สืบคดีปริศนา หมอยาตำรับโคมแดง',
+    originLabel: 'อนิเมะญี่ปุ่น',
+    summary: 'เมาเมา สาวน้อยคลั่งสมุนไพรและพิษถูกดึงเข้าวังหลังและใช้ความรู้ทางเภสัชวิทยาคลี่คลายปริศนาลึกลับทีละคดี',
+    highlight: 'นางเอกฉลาดมีเสน่ห์ ได้เกร็ดความรู้สมุนไพรและไขคดีสนุกทุกตอน',
+    lengthLabel: '24+ ตอน',
+    durationMinutes: 25,
+    funScore: 5,
+  },
+  {
+    id: 'media-16',
+    mediaType: 'anime',
+    genre: 'drama_inspire',
+    title: 'Bocchi the Rock! (บจจิ เดอะ ร็อก!)',
+    originLabel: 'อนิเมะญี่ปุ่น',
+    summary: 'สาวขี้อายขั้นสุดที่ฝึกกีตาร์คนเดียวในตู้เสื้อผ้าได้ถูกชวนเข้าวงดนตรีร็อกและต้องฝ่าความกลัวเพื่อขึ้นเวทีแสดงสดจริง',
+    highlight: 'ตลกสร้างสรรค์ เพลงร็อกเพราะมาก และให้กำลังใจชาวอินโทรเวิร์ตสุดๆ',
+    lengthLabel: '12 ตอน (จบซีซัน 1)',
+    durationMinutes: 25,
+    funScore: 5,
+  },
+
+  // หนัง (8 เรื่อง)
+  {
+    id: 'media-17',
+    mediaType: 'movie',
+    genre: 'drama_inspire',
+    title: 'The Secret Life of Walter Mitty',
+    originLabel: 'หนังฮอลลีวูด',
+    summary: 'พนักงานจัดเก็บฟิล์มภาพถ่ายขี้ฝันตัดสินใจออกเดินทางข้ามโลกจริงเพื่อตามหาฟิล์มหมายเลข 25 สำหรับขึ้นปกนิตยสารฉบับสุดท้าย',
+    highlight: 'ภาพสวยระดับโปสการ์ด ดูจบแล้วอยากลุกออกไปใช้ชีวิตให้เต็มที่',
+    lengthLabel: '1 ชม. 54 นาที',
+    durationMinutes: 115,
+    funScore: 5,
+  },
+  {
+    id: 'media-18',
+    mediaType: 'movie',
+    genre: 'thriller',
+    title: 'Knives Out (ฆาตกรรมหรรษา ใครฆ่าคุณปู่)',
+    originLabel: 'หนังฮอลลีวูด',
+    summary: 'นักสืบยอดฝีมือถูกเรียกมาสืบคดีการเสียชีวิตของนักเขียนนิยายอาชญากรรมมหาเศรษฐี ท่ามกลางครอบครัวที่ทุกคนดูมีพิรุธไปหมด',
+    highlight: 'สืบสวนสนุก ลุ้นเพลิน มีอารมณ์ขันแสบๆ ชวนเดาตัวคนร้ายจนนาทีสุดท้าย',
+    lengthLabel: '2 ชม. 10 นาที',
+    durationMinutes: 130,
+    funScore: 5,
+  },
+  {
+    id: 'media-19',
+    mediaType: 'movie',
+    genre: 'scifi_fantasy',
+    title: 'Interstellar (ทะยานดาวกู้โลก)',
+    originLabel: 'หนังไซไฟ',
+    summary: 'อดีตนักบินอวกาศต้องออกเดินทางผ่านรูหนอนข้ามกาแล็กซีเพื่อหาดาวบ้านใหม่ให้มนุษยชาติ พร้อมความผูกพันระหว่างพ่อและลูกสาว',
+    highlight: 'วิทยาศาสตร์อวกาศสุดยิ่งใหญ่ ผสานดราม่าซึ้งกินใจและดนตรี Hans Zimmer',
+    lengthLabel: '2 ชม. 49 นาที',
+    durationMinutes: 170,
+    funScore: 5,
+  },
+  {
+    id: 'media-20',
+    mediaType: 'movie',
+    genre: 'feelgood',
+    title: 'Chef (เชฟจงเจริญ)',
+    originLabel: 'หนังคอมเมดี้-อาหาร',
+    summary: 'เชฟฝีมือดีลาออกจากร้านหรูเพื่อซื้อรถฟู้ดทรักขายแซนด์วิชคิวบา ออกเดินทางทั่วอเมริกากับลูกชายเพื่อตามหาความสุขในการทำอาหารอีกครั้ง',
+    highlight: 'ดูเพลินไร้พิษภัย ภาพอาหารน่ากินสุดๆ และเต็มไปด้วยพลังบวกของครอบครัว',
+    lengthLabel: '1 ชม. 54 นาที',
+    durationMinutes: 115,
+    funScore: 5,
+  },
+  {
+    id: 'media-21',
+    mediaType: 'movie',
+    genre: 'romcom',
+    title: 'About Time (ย้อนเวลาให้เธอปิ๊งรัก)',
+    originLabel: 'หนังโรแมนติกอังกฤษ',
+    summary: 'ชายหนุ่มวัย 21 รู้ความลับว่าผู้ชายในตระกูลย้อนเวลาได้ เขาจึงใช้พลังนี้ตามหาความรักและเรียนรู้การใช้ชีวิตในทุกวันให้คุ้มค่า',
+    highlight: 'มากกว่าหนังรัก แต่สอนให้เราซึมซับความสุขในวันธรรมดาอย่างลึกซึ้ง',
+    lengthLabel: '2 ชม. 3 นาที',
+    durationMinutes: 125,
+    funScore: 5,
+  },
+  {
+    id: 'media-22',
+    mediaType: 'movie',
+    genre: 'action',
+    title: 'Spider-Man: Into the Spider-Verse',
+    originLabel: 'แอนิเมชันแอ็กชัน',
+    summary: 'ไมล์ส มอราเลส วัยรุ่นบรู๊กลินได้รับพลังแมงมุมและต้องร่วมทีมกับสไปเดอร์แมนจากหลากมิติเพื่อหยุดเครื่องเปิดประตูจักรวาล',
+    highlight: 'งานศิลป์สไตล์คอมิกส์สุดล้ำ จังหวะมันส์ เพลงประกอบเท่จัดเต็มทุกฉาก',
+    lengthLabel: '1 ชม. 57 นาที',
+    durationMinutes: 120,
+    funScore: 5,
+  },
+  {
+    id: 'media-23',
+    mediaType: 'movie',
+    genre: 'scifi_fantasy',
+    title: 'Everything Everywhere All at Once',
+    originLabel: 'หนังไซไฟ-ดราม่า',
+    summary: 'แม่เจ้าของร้านซักรีดที่ชีวิตวุ่นวายสุดขีดต้องกระโดดข้ามมัลติเวิร์สไปดึงทักษะของตัวเองในโลกคู่ขนานมาช่วยโลกและครอบครัว',
+    highlight: 'จินตนาการหลุดกรอบสุดขั้ว ทั้งฮา มันส์ และซึ้งเรื่องความสัมพันธ์แม่ลูก',
+    lengthLabel: '2 ชม. 19 นาที',
+    durationMinutes: 140,
+    funScore: 5,
+  },
+  {
+    id: 'media-24',
+    mediaType: 'movie',
+    genre: 'feelgood',
+    title: 'หลานม่า (How to Make Millions Before Grandma Dies)',
+    originLabel: 'หนังไทย',
+    summary: 'หลานชายวัยรุ่นลาออกจากเกมแคสเตอร์มาดูแลอาม่าที่ป่วยหวังมรดก แต่ช่วงเวลาที่ได้อยู่ด้วยกันกลับเปลี่ยนหัวใจของทั้งคู่ไปตลอดกาล',
+    highlight: 'เล่าเรื่องครอบครัวไทยได้สมจริง อบอุ่นปนน้ำตา และทำให้คิดถึงคนที่บ้าน',
+    lengthLabel: '2 ชม. 5 นาที',
+    durationMinutes: 125,
+    funScore: 5,
+  },
+
+  // ซีรีส์ (8 เรื่อง)
+  {
+    id: 'media-25',
+    mediaType: 'series',
+    genre: 'feelgood',
+    title: 'Hospital Playlist (เพลย์ลิสต์ชุดกาวน์)',
+    originLabel: 'ซีรีส์เกาหลี',
+    summary: 'เรื่องราวอบอุ่นหัวใจของแก๊งคุณหมอเพื่อนซี้ 5 คนที่ทำงานในโรงพยาบาลเดียวกันและรวมตัวซ้อมวงดนตรีหลังเลิกเวร',
+    highlight: 'ครบรสทั้งเสียงหัวเราะ น้ำตา เพลงเพราะ และมิตรภาพวัยทำงานที่ดูแล้วสบายใจ',
+    lengthLabel: '2 ซีซัน (24 ตอน)',
+    durationMinutes: 75,
+    funScore: 5,
+  },
+  {
+    id: 'media-26',
+    mediaType: 'series',
+    genre: 'action',
+    title: 'Moving (มูฟวิ่ง)',
+    originLabel: 'ซีรีส์เกาหลี',
+    summary: 'เด็กมัธยมปลายที่ซ่อนพลังเหนือมนุษย์กับพ่อแม่ที่ปกปิดอดีตสายลับ ต้องลุกขึ้นปกป้องกันและกันเมื่อภัยร้ายเริ่มคืบคลานเข้ามา',
+    highlight: 'ซูเปอร์ฮีโร่สายเอเชียที่เขียนบทครอบครัวและแอ็กชันได้เข้มข้นสุดยอด',
+    lengthLabel: '20 ตอน (จบแล้ว)',
+    durationMinutes: 50,
+    funScore: 5,
+  },
+  {
+    id: 'media-27',
+    mediaType: 'series',
+    genre: 'thriller',
+    title: 'Signal (สัญญาณลับ ล่าข้ามเวลา)',
+    originLabel: 'ซีรีส์เกาหลี',
+    summary: 'นักวิเคราะห์พฤติกรรมอาชญากรในยุคปัจจุบันติดต่อกับนักสืบจากอดีตผ่านวิทยุสื่อสารเก่า เพื่อร่วมกันไขคดีเย็นที่ปิดไม่ลง',
+    highlight: 'ซีรีส์สืบสวนระดับขึ้นหิ้ง ลุ้นระทึกทุกตอนและสะท้อนประเด็นสังคมได้คมคาย',
+    lengthLabel: '16 ตอน (จบแล้ว)',
+    durationMinutes: 65,
+    funScore: 5,
+  },
+  {
+    id: 'media-28',
+    mediaType: 'series',
+    genre: 'drama_inspire',
+    title: 'Ted Lasso (เท็ด แลสโซ)',
+    originLabel: 'ซีรีส์ฝรั่ง',
+    summary: 'โค้ชอเมริกันฟุตบอลสุดมองโลกในแง่ดีถูกจ้างมาคุมทีมฟุตบอลพรีเมียร์ลีกอังกฤษทั้งที่ไม่รู้กติกา แต่กลับเปลี่ยนใจทุกคนด้วยความจริงใจ',
+    highlight: 'ตลกฉลาด อบอุ่นใจ และให้บทเรียนภาวะผู้นำกับสุขภาพจิตแบบไม่ยัดเยียด',
+    lengthLabel: '3 ซีซัน (จบแล้ว)',
+    durationMinutes: 35,
+    funScore: 5,
+  },
+  {
+    id: 'media-29',
+    mediaType: 'series',
+    genre: 'romcom',
+    title: 'Hometown Cha-Cha-Cha',
+    originLabel: 'ซีรีส์เกาหลี',
+    summary: 'ทันตแพทย์สาวเมืองกรุงย้ายมาเปิดคลินิกในหมู่บ้านริมทะเลสุดน่ารักและได้พบกับหัวหน้าฮง ชายหนุ่มสารพัดช่างขวัญใจชาวบ้าน',
+    highlight: 'วิวทะเลฮีลสายตา เคมีพระนางละมุน และเรื่องราวชาวบ้านที่ชวนยิ้มทุกตอน',
+    lengthLabel: '16 ตอน (จบแล้ว)',
+    durationMinutes: 75,
+    funScore: 5,
+  },
+  {
+    id: 'media-30',
+    mediaType: 'series',
+    genre: 'thriller',
+    title: 'Alice in Borderland (อลิสในแดนมรณะ)',
+    originLabel: 'ซีรีส์ญี่ปุ่น',
+    summary: 'เกมเมอร์หนุ่มและเพื่อนหลุดเข้าไปในโตเกียวร้างที่บังคับให้ผู้คนต้องเล่นเกมเอาชีวิตรอดตามหน้าไพ่เพื่อต่ออายุวีซ่า',
+    highlight: 'เกมวัดกึ๋นและไหวพริบสุดระทึก งานสร้างอลังการ ลุ้นจนนั่งไม่ติดเก้าอี้',
+    lengthLabel: '2 ซีซัน (16 ตอน)',
+    durationMinutes: 50,
+    funScore: 5,
+  },
+  {
+    id: 'media-31',
+    mediaType: 'series',
+    genre: 'scifi_fantasy',
+    title: 'Dark (ดาร์ก)',
+    originLabel: 'ซีรีส์เยอรมัน',
+    summary: 'การหายตัวไปของเด็กในเมืองเล็กๆ เปิดโปงความลับข้ามรุ่นของ 4 ครอบครัวที่พันเกี่ยวกันผ่านวังวนแห่งกาลเวลา',
+    highlight: 'ซีรีส์ไซไฟย้อนเวลาที่ผูกปมเนียนและสมบูรณ์แบบที่สุดเรื่องหนึ่งของโลก',
+    lengthLabel: '3 ซีซัน (26 ตอน จบแล้ว)',
+    durationMinutes: 55,
+    funScore: 5,
+  },
+  {
+    id: 'media-32',
+    mediaType: 'series',
+    genre: 'thriller',
+    title: 'สาธุ (The Believers)',
+    originLabel: 'ซีรีส์ไทย',
+    summary: 'สามเพื่อนสตาร์ตอัปที่ติดหนี้ก้อนโตตัดสินใจใช้กลยุทธ์การตลาดสมัยใหม่เข้าไปบริหารจัดการวัดเพื่อปลดหนี้ ก่อนเรื่องจะบานปลายเกินควบคุม',
+    highlight: 'ซีรีส์ไทยบทเฉียบคม จังหวะตื่นเต้น และชวนขบคิดเรื่องศรัทธากับธุรกิจ',
+    lengthLabel: '9 ตอน (ซีซัน 1)',
+    durationMinutes: 45,
+    funScore: 5,
+  },
+];
+
 let seedPromise = null;
 let catalogSeeded = false;
 
 async function ensureCuratedCatalog() {
   if (catalogSeeded) {
-    return { seeded: true, count: CURATED_ACTIVITIES.length };
+    return {
+      seeded: true,
+      activitiesCount: CURATED_ACTIVITIES.length,
+      mediaCount: CURATED_MEDIA_ITEMS.length,
+    };
   }
   if (!seedPromise) {
     seedPromise = (async () => {
-      const col = db.collection('activities');
-      const existingSnap = await col.where('isCurated', '==', true).limit(1).get();
-      if (existingSnap.size > 0) {
-        const allCurated = await col.where('isCurated', '==', true).select().get();
-        if (allCurated.size >= CURATED_ACTIVITIES.length) {
-          catalogSeeded = true;
-          return { seeded: true, count: allCurated.size };
+      const actCol = db.collection('activities');
+      const mediaCol = db.collection('mediaItems');
+
+      const [existingActs, existingMedia] = await Promise.all([
+        actCol.where('isCurated', '==', true).select().get(),
+        mediaCol.where('isCurated', '==', true).select().get(),
+      ]);
+
+      let insertedActs = 0;
+      if (existingActs.size < CURATED_ACTIVITIES.length) {
+        const batch = db.batch();
+        for (const item of CURATED_ACTIVITIES) {
+          const docRef = actCol.doc(item.id);
+          const snap = await docRef.get();
+          if (!snap.exists) {
+            batch.set(docRef, {
+              ownerId: 'system',
+              isCurated: true,
+              isPublic: true,
+              title: item.title,
+              summary: item.summary,
+              category: item.category,
+              durationMinutes: item.durationMinutes,
+              place: item.place,
+              energy: item.energy,
+              cost: item.cost,
+              benefitTag: item.benefitTag,
+              funScore: item.funScore,
+              steps: item.steps,
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+            insertedActs += 1;
+          }
+        }
+        if (insertedActs > 0) {
+          await batch.commit();
         }
       }
 
-      const batch = db.batch();
-      let writes = 0;
-      for (const item of CURATED_ACTIVITIES) {
-        const docRef = col.doc(item.id);
-        const snap = await docRef.get();
-        if (!snap.exists) {
-          batch.set(docRef, {
-            ownerId: 'system',
-            isCurated: true,
-            isPublic: true,
-            title: item.title,
-            summary: item.summary,
-            category: item.category,
-            durationMinutes: item.durationMinutes,
-            place: item.place,
-            energy: item.energy,
-            cost: item.cost,
-            benefitTag: item.benefitTag,
-            funScore: item.funScore,
-            steps: item.steps,
-            createdAt: FieldValue.serverTimestamp(),
-            updatedAt: FieldValue.serverTimestamp(),
-          });
-          writes += 1;
+      let insertedMedia = 0;
+      if (existingMedia.size < CURATED_MEDIA_ITEMS.length) {
+        const batch = db.batch();
+        for (const item of CURATED_MEDIA_ITEMS) {
+          const docRef = mediaCol.doc(item.id);
+          const snap = await docRef.get();
+          if (!snap.exists) {
+            batch.set(docRef, {
+              ownerId: 'system',
+              isCurated: true,
+              isPublic: true,
+              mediaType: item.mediaType,
+              genre: item.genre,
+              title: item.title,
+              originLabel: item.originLabel,
+              summary: item.summary,
+              highlight: item.highlight,
+              lengthLabel: item.lengthLabel,
+              durationMinutes: item.durationMinutes,
+              funScore: item.funScore,
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+            insertedMedia += 1;
+          }
+        }
+        if (insertedMedia > 0) {
+          await batch.commit();
         }
       }
-      if (writes > 0) {
-        await batch.commit();
-      }
+
       catalogSeeded = true;
-      return { seeded: true, count: CURATED_ACTIVITIES.length, inserted: writes };
+      return {
+        seeded: true,
+        activitiesCount: CURATED_ACTIVITIES.length,
+        mediaCount: CURATED_MEDIA_ITEMS.length,
+        insertedActs,
+        insertedMedia,
+      };
     })().catch((err) => {
       seedPromise = null;
       throw err;

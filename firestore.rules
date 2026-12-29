@@ -1,8 +1,8 @@
 rules_version = '2';
 
 // Assumed Data Model:
-// - Collection activities (ID: curated-NN or auto-ID):
-//   ownerId: string (required, immutable, 1..128 chars; 'system' for server-seeded curated docs, auth.uid for user docs)
+// - Collection activities (ID: curated-NN or auto-ID <= 100 chars; client cannot create curated-* IDs):
+//   ownerId: string (required, immutable, 1..128 chars; 'system' for curated docs, auth.uid for user docs)
 //   isCurated: bool (required, immutable; always false for client writes)
 //   isPublic: bool (required; controls public discovery)
 //   title: string (required, 3..100 chars)
@@ -17,36 +17,51 @@ rules_version = '2';
 //   steps: list<string> (required, 2..6 items, each 1..160 chars)
 //   createdAt: timestamp (required, immutable, server time on create)
 //   updatedAt: timestamp (required, server time on create/update)
+// - Collection mediaItems (ID: media-NN or auto-ID <= 100 chars; client cannot create media-* IDs):
+//   ownerId: string (required, immutable, 1..128 chars; 'system' for curated docs, auth.uid for user docs)
+//   isCurated: bool (required, immutable; always false for client writes)
+//   isPublic: bool (required; controls public discovery)
+//   mediaType: string (required, enum: manga|anime|movie|series)
+//   genre: string (required, enum: action|feelgood|thriller|scifi_fantasy|romcom|drama_inspire)
+//   title: string (required, 2..120 chars)
+//   originLabel: string (required, 2..50 chars)
+//   summary: string (required, 10..280 chars)
+//   highlight: string (required, 3..100 chars)
+//   lengthLabel: string (required, 2..50 chars)
+//   durationMinutes: int (required, 15..240)
+//   funScore: int (required, 1..5)
+//   createdAt: timestamp (required, immutable, server time on create)
+//   updatedAt: timestamp (required, server time on create/update)
 // - Collection savedActivities (ID: {uid}_{activityId}):
 //   ownerId: string (required, immutable, == auth.uid)
-//   activityId: string (required, immutable, 1..100 chars, references accessible activity)
-//   activityTitle: string (required, 1..100 chars)
-//   category: string (required, enum)
+//   activityId: string (required, immutable, 1..100 chars, references accessible activity or mediaItem)
+//   activityTitle: string (required, 1..120 chars)
+//   category: string (required, enum: activity category or mediaType)
 //   durationMinutes: int (required, 5..240)
 //   savedAt: timestamp (required, server time)
 // - Collection activityLogs (ID: auto-ID):
 //   ownerId: string (required, immutable, == auth.uid)
-//   activityId: string (required, immutable, 1..100 chars, references accessible activity)
-//   activityTitle: string (required, 1..100 chars)
-//   category: string (required, enum)
+//   activityId: string (required, immutable, 1..100 chars, references accessible activity or mediaItem)
+//   activityTitle: string (required, 1..120 chars)
+//   category: string (required, enum: activity category or mediaType)
 //   durationMinutes: int (required, 1..300)
 //   funRating: int (required, 1..5)
 //   note: string (required, 0..300 chars)
 //   completedAt: timestamp (required, immutable, server time on create)
 //
 // Access Matrix:
-// - activities:
+// - activities & mediaItems:
 //   get/list: public when resource.data.isPublic == true (PII-free catalog), or owner when resource.data.ownerId == request.auth.uid
-//   create: authenticated user with ownerId == request.auth.uid and isCurated == false
-//   update: owner only on non-curated docs; mutable fields: isPublic, title, summary, category, durationMinutes, place, energy, cost, benefitTag, funScore, steps, updatedAt
+//   create: authenticated user with ownerId == request.auth.uid, isCurated == false, non-reserved doc ID <= 100 chars
+//   update: owner only on non-curated docs; immutable ownerId, isCurated, createdAt
 //   delete: owner only on non-curated docs
 // - savedActivities:
 //   get/list/delete: owner only (resource.data.ownerId == request.auth.uid)
-//   create: authenticated user with deterministic ID {uid}_{activityId}, ownerId == request.auth.uid, and accessible parent activity
-//   update: owner only with immutable ownerId and activityId
+//   create: authenticated user with deterministic ID {uid}_{activityId}, ownerId == request.auth.uid, accessible parent activity or mediaItem
+//   update: owner only with immutable ownerId and activityId, accessible parent activity or mediaItem
 // - activityLogs:
 //   get/list/delete: owner only (resource.data.ownerId == request.auth.uid)
-//   create: authenticated user with ownerId == request.auth.uid and accessible parent activity
+//   create: authenticated user with ownerId == request.auth.uid and accessible parent activity or mediaItem
 //   update: denied (logs are immutable)
 
 service cloud.firestore {
@@ -59,9 +74,22 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
 
-    function isValidCategory(cat) {
+    function isValidActivityCategory(cat) {
       return cat is string
         && cat in ['upskill', 'creative', 'fitness', 'organize', 'mindful', 'social'];
+    }
+
+    function isValidMediaType(mt) {
+      return mt is string && mt in ['manga', 'anime', 'movie', 'series'];
+    }
+
+    function isValidMediaGenre(g) {
+      return g is string
+        && g in ['action', 'feelgood', 'thriller', 'scifi_fantasy', 'romcom', 'drama_inspire'];
+    }
+
+    function isValidTrackableCategory(cat) {
+      return isValidActivityCategory(cat) || isValidMediaType(cat);
     }
 
     function isValidPlace(place) {
@@ -92,15 +120,27 @@ service cloud.firestore {
         && (steps.size() < 6 || isValidStep(steps[5]));
     }
 
-    function canAccessActivity(activityId) {
-      return activityId is string
-        && activityId.size() >= 1
-        && activityId.size() <= 100
-        && exists(/databases/$(database)/documents/activities/$(activityId))
+    function canAccessActivity(itemId) {
+      return exists(/databases/$(database)/documents/activities/$(itemId))
         && (
-          get(/databases/$(database)/documents/activities/$(activityId)).data.isPublic == true
-          || get(/databases/$(database)/documents/activities/$(activityId)).data.ownerId == request.auth.uid
+          get(/databases/$(database)/documents/activities/$(itemId)).data.isPublic == true
+          || get(/databases/$(database)/documents/activities/$(itemId)).data.ownerId == request.auth.uid
         );
+    }
+
+    function canAccessMediaItem(itemId) {
+      return exists(/databases/$(database)/documents/mediaItems/$(itemId))
+        && (
+          get(/databases/$(database)/documents/mediaItems/$(itemId)).data.isPublic == true
+          || get(/databases/$(database)/documents/mediaItems/$(itemId)).data.ownerId == request.auth.uid
+        );
+    }
+
+    function canAccessTargetItem(itemId) {
+      return itemId is string
+        && itemId.size() >= 1
+        && itemId.size() <= 100
+        && (canAccessActivity(itemId) || canAccessMediaItem(itemId));
     }
 
     function isValidActivity(data) {
@@ -149,7 +189,7 @@ service cloud.firestore {
         && data.summary is string
         && data.summary.size() >= 10
         && data.summary.size() <= 280
-        && isValidCategory(data.category)
+        && isValidActivityCategory(data.category)
         && data.durationMinutes is int
         && data.durationMinutes >= 5
         && data.durationMinutes <= 240
@@ -163,6 +203,71 @@ service cloud.firestore {
         && data.funScore >= 1
         && data.funScore <= 5
         && isValidStepsList(data.steps)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaItem(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'isCurated',
+          'isPublic',
+          'mediaType',
+          'genre',
+          'title',
+          'originLabel',
+          'summary',
+          'highlight',
+          'lengthLabel',
+          'durationMinutes',
+          'funScore',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'isCurated',
+          'isPublic',
+          'mediaType',
+          'genre',
+          'title',
+          'originLabel',
+          'summary',
+          'highlight',
+          'lengthLabel',
+          'durationMinutes',
+          'funScore',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.isCurated is bool
+        && data.isPublic is bool
+        && isValidMediaType(data.mediaType)
+        && isValidMediaGenre(data.genre)
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 120
+        && data.originLabel is string
+        && data.originLabel.size() >= 2
+        && data.originLabel.size() <= 50
+        && data.summary is string
+        && data.summary.size() >= 10
+        && data.summary.size() <= 280
+        && data.highlight is string
+        && data.highlight.size() >= 3
+        && data.highlight.size() <= 100
+        && data.lengthLabel is string
+        && data.lengthLabel.size() >= 2
+        && data.lengthLabel.size() <= 50
+        && data.durationMinutes is int
+        && data.durationMinutes >= 15
+        && data.durationMinutes <= 240
+        && data.funScore is int
+        && data.funScore >= 1
+        && data.funScore <= 5
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -192,8 +297,8 @@ service cloud.firestore {
         && data.activityId.size() <= 100
         && data.activityTitle is string
         && data.activityTitle.size() >= 1
-        && data.activityTitle.size() <= 100
-        && isValidCategory(data.category)
+        && data.activityTitle.size() <= 120
+        && isValidTrackableCategory(data.category)
         && data.durationMinutes is int
         && data.durationMinutes >= 5
         && data.durationMinutes <= 240
@@ -229,8 +334,8 @@ service cloud.firestore {
         && data.activityId.size() <= 100
         && data.activityTitle is string
         && data.activityTitle.size() >= 1
-        && data.activityTitle.size() <= 100
-        && isValidCategory(data.category)
+        && data.activityTitle.size() <= 120
+        && isValidTrackableCategory(data.category)
         && data.durationMinutes is int
         && data.durationMinutes >= 1
         && data.durationMinutes <= 300
@@ -247,6 +352,8 @@ service cloud.firestore {
         || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
 
       allow create: if isAuthenticated()
+        && activityId.size() <= 100
+        && !activityId.matches('^curated[-].*')
         && isValidActivity(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.isCurated == false
@@ -265,6 +372,31 @@ service cloud.firestore {
         && resource.data.isCurated == false;
     }
 
+    match /mediaItems/{itemId} {
+      allow get, list: if resource.data.isPublic == true
+        || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isAuthenticated()
+        && itemId.size() <= 100
+        && !itemId.matches('^media[-].*')
+        && isValidMediaItem(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.isCurated == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.isCurated == false
+        && isValidMediaItem(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'isCurated', 'createdAt'])
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.isCurated == false;
+    }
+
     match /savedActivities/{saveId} {
       allow get, list: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid;
@@ -274,14 +406,14 @@ service cloud.firestore {
         && request.resource.data.ownerId == request.auth.uid
         && saveId == request.auth.uid + '_' + request.resource.data.activityId
         && request.resource.data.savedAt == request.time
-        && canAccessActivity(request.resource.data.activityId);
+        && canAccessTargetItem(request.resource.data.activityId);
 
       allow update: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid
         && isValidSavedActivity(request.resource.data)
         && areImmutableFieldsUnchanged(['ownerId', 'activityId'])
         && request.resource.data.savedAt == request.time
-        && canAccessActivity(request.resource.data.activityId);
+        && canAccessTargetItem(request.resource.data.activityId);
 
       allow delete: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid;
@@ -295,7 +427,7 @@ service cloud.firestore {
         && isValidActivityLog(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.completedAt == request.time
-        && canAccessActivity(request.resource.data.activityId);
+        && canAccessTargetItem(request.resource.data.activityId);
 
       allow update: if false;
 

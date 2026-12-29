@@ -11,10 +11,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  ALL_TRACKABLE_META,
   CATEGORY_LIST,
-  CATEGORY_META,
+  MEDIA_TYPE_LIST,
   type Activity,
   type ActivityLog,
+  type MediaItem,
   type SavedActivity,
 } from '../types';
 import { ActivityCard } from './ActivityCard';
@@ -23,11 +25,13 @@ import { CategoryIcon } from './CategoryIcon';
 interface MyJourneyViewProps {
   isSignedIn: boolean;
   activities: Activity[];
+  mediaItems: MediaItem[];
   savedActivities: SavedActivity[];
   activityLogs: ActivityLog[];
   userId: string | null;
   onSignIn: () => void;
   onStartActivity: (activity: Activity) => void;
+  onStartMedia: (item: MediaItem) => void;
   onToggleSave: (activity: Activity) => void;
   onRemoveSavedById: (saved: SavedActivity) => void;
   onDeleteLog: (log: ActivityLog) => void;
@@ -51,7 +55,6 @@ function computeStreakDays(logs: ActivityLog[]): number {
     if (dayKeys.has(key)) {
       streak += 1;
     } else if (offset === 0) {
-      // Allow continuing streak if user completed something yesterday
       continue;
     } else {
       break;
@@ -63,11 +66,13 @@ function computeStreakDays(logs: ActivityLog[]): number {
 export function MyJourneyView({
   isSignedIn,
   activities,
+  mediaItems,
   savedActivities,
   activityLogs,
   userId,
   onSignIn,
   onStartActivity,
+  onStartMedia,
   onToggleSave,
   onRemoveSavedById,
   onDeleteLog,
@@ -81,8 +86,8 @@ export function MyJourneyView({
         <Award size={40} strokeWidth={1.6} color="var(--accent)" aria-hidden="true" />
         <h2>เก็บสถิติเวลาว่างคุณภาพของคุณไว้ในที่เดียว</h2>
         <p>
-          เข้าสู่ระบบด้วย Google เพื่อบันทึกกิจกรรมโปรด จดบันทึกหลังทำเสร็จ ดูสมดุลเวลาว่างแต่ละด้าน
-          และสร้างคลังไอเดียกิจกรรมส่วนตัวของคุณเอง
+          เข้าสู่ระบบด้วย Google เพื่อบันทึกกิจกรรมโปรด รวมถึงลิสต์มังงะ อนิเมะ หนัง และซีรีส์ที่อยากดู
+          จดบันทึกหลังทำเสร็จ ดูสมดุลเวลาว่างแต่ละด้าน และสร้างคลังไอเดียส่วนตัวของคุณเอง
         </p>
         <button type="button" className="btn btn-primary" onClick={onSignIn}>
           <LogIn size={16} aria-hidden="true" />
@@ -95,17 +100,21 @@ export function MyJourneyView({
   const totalMinutes = activityLogs.reduce((sum, l) => sum + l.durationMinutes, 0);
   const streakDays = computeStreakDays(activityLogs);
   const activityById = new Map(activities.map((a) => [a.id, a]));
+  const mediaById = new Map(mediaItems.map((m) => [m.id, m]));
   const savedSet = new Set(savedActivities.map((s) => s.activityId));
   const myCustomActivities = activities.filter(
     (a) => !a.isCurated && a.ownerId === userId
   );
 
-  const categoryCounts = CATEGORY_LIST.map((cat) => ({
-    ...cat,
-    minutes: activityLogs
-      .filter((l) => l.category === cat.id)
-      .reduce((s, l) => s + l.durationMinutes, 0),
-  })).filter((c) => c.minutes > 0);
+  const allTrackableList = [...CATEGORY_LIST, ...MEDIA_TYPE_LIST];
+  const categoryCounts = allTrackableList
+    .map((cat) => ({
+      ...cat,
+      minutes: activityLogs
+        .filter((l) => l.category === cat.id)
+        .reduce((s, l) => s + l.durationMinutes, 0),
+    }))
+    .filter((c) => c.minutes > 0);
 
   const formatThaiDate = (ms: number) =>
     new Intl.DateTimeFormat('th-TH', {
@@ -123,7 +132,7 @@ export function MyJourneyView({
             บันทึกเวลาว่างคุณภาพของฉัน
           </h1>
           <p className="section-meta" style={{ margin: '0.2rem 0 0' }}>
-            ทุกนาทีที่คุณเลือกทำสิ่งดีๆ ให้ตัวเองจะถูกสะสมไว้ที่นี่
+            ทั้งกิจกรรมพัฒนาตัวเองและลิสต์ดู/อ่านเพลินที่คุณบันทึกไว้จะถูกรวมไว้ที่นี่
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={onOpenCreate}>
@@ -148,7 +157,7 @@ export function MyJourneyView({
         <div className="stat-tile">
           <div className="stat-label">
             <CalendarCheck2 size={15} color="var(--sage)" aria-hidden="true" />
-            กิจกรรมที่ทำสำเร็จ
+            กิจกรรมและรอบดู/อ่าน
           </div>
           <div className="stat-value tabular">
             {activityLogs.length}
@@ -170,7 +179,7 @@ export function MyJourneyView({
         <div className="stat-tile">
           <div className="stat-label">
             <Bookmark size={15} color="#255C8A" aria-hidden="true" />
-            บันทึกไว้ทำทีหลัง
+            ลิสต์ที่บันทึกไว้
           </div>
           <div className="stat-value tabular">
             {savedActivities.length}
@@ -211,18 +220,19 @@ export function MyJourneyView({
         <div className="list-panel">
           <h2>
             <Bookmark size={18} color="var(--accent)" aria-hidden="true" />
-            บันทึกไว้ทำทีหลัง ({savedActivities.length})
+            บันทึกไว้ทำ / ดู / อ่านทีหลัง ({savedActivities.length})
           </h2>
 
           {savedActivities.length === 0 ? (
             <p style={{ color: 'var(--ink-muted)', fontSize: '0.91rem', margin: 0 }}>
-              ยังไม่มีรายการที่บันทึกไว้ กดไอคอนคั่นหนังสือบนการ์ดกิจกรรมที่ถูกใจเพื่อเก็บไว้ทำตอนว่างได้เลย
+              ยังไม่มีรายการที่บันทึกไว้ กดไอคอนคั่นหนังสือบนการ์ดกิจกรรม มังงะ อนิเมะ หนัง หรือซีรีส์ที่ถูกใจได้เลย
             </p>
           ) : (
             <div className="stack-list">
               {savedActivities.map((saved) => {
-                const full = activityById.get(saved.activityId);
-                const cat = CATEGORY_META[saved.category];
+                const fullAct = activityById.get(saved.activityId);
+                const fullMedia = mediaById.get(saved.activityId);
+                const cat = ALL_TRACKABLE_META[saved.category] || ALL_TRACKABLE_META.creative;
                 return (
                   <div key={saved.id} className="log-row">
                     <div className="log-row-head">
@@ -254,16 +264,19 @@ export function MyJourneyView({
                       </button>
                     </div>
 
-                    {full && (
+                    {(fullAct || fullMedia) && (
                       <div style={{ marginTop: '0.25rem' }}>
                         <button
                           type="button"
                           className="btn btn-primary"
                           style={{ padding: '0.38rem 0.85rem', fontSize: '0.82rem' }}
-                          onClick={() => onStartActivity(full)}
+                          onClick={() => {
+                            if (fullAct) onStartActivity(fullAct);
+                            else if (fullMedia) onStartMedia(fullMedia);
+                          }}
                         >
                           <Play size={13} fill="currentColor" aria-hidden="true" />
-                          เริ่มทำกิจกรรมนี้
+                          {fullMedia ? 'เริ่มดู/อ่านเรื่องนี้' : 'เริ่มทำกิจกรรมนี้'}
                         </button>
                       </div>
                     )}
@@ -277,17 +290,17 @@ export function MyJourneyView({
         <div className="list-panel">
           <h2>
             <CalendarCheck2 size={18} color="var(--sage)" aria-hidden="true" />
-            ประวัติกิจกรรมที่ทำสำเร็จ ({activityLogs.length})
+            ประวัติที่ทำสำเร็จ ({activityLogs.length})
           </h2>
 
           {activityLogs.length === 0 ? (
             <p style={{ color: 'var(--ink-muted)', fontSize: '0.91rem', margin: 0 }}>
-              ยังไม่มีประวัติการทำกิจกรรม ลองเลือกกิจกรรมสั้นๆ 5–10 นาทีแล้วกด "เริ่มทำเลย" เพื่อเริ่มต้นบันทึกแรกของคุณ
+              ยังไม่มีประวัติการทำกิจกรรม ลองเลือกกิจกรรมหรือเรื่องที่อยากดู/อ่านแล้วกดเริ่มจับเวลาเพื่อเริ่มต้นบันทึกแรกของคุณ
             </p>
           ) : (
             <div className="stack-list">
               {activityLogs.map((log) => {
-                const cat = CATEGORY_META[log.category];
+                const cat = ALL_TRACKABLE_META[log.category] || ALL_TRACKABLE_META.creative;
                 return (
                   <div key={log.id} className="log-row">
                     <div className="log-row-head">
